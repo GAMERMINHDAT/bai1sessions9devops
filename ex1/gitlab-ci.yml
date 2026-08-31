@@ -1,0 +1,43 @@
+# CI cho module User Service (Spring Boot + Gradle, JDK 17)
+image: gradle:jdk17
+
+variables:
+  # Giữ Gradle cache trong thư mục project để GitLab cache được giữa các job
+  GRADLE_USER_HOME: "$CI_PROJECT_DIR/.gradle"
+  GRADLE_OPTS: "-Dorg.gradle.daemon=false"
+
+cache:
+  key: "$CI_COMMIT_REF_SLUG"
+  paths:
+    - .gradle/wrapper
+    - .gradle/caches
+
+stages:
+  - build_app
+  - test_app
+
+build_job:
+  stage: build_app
+  before_script:
+    - cd user-service
+    - chmod +x ./gradlew
+  script:
+    - ./gradlew clean build -x test
+  artifacts:
+    name: "user-service-$CI_COMMIT_SHORT_SHA"
+    paths:
+      - user-service/build/libs/*.jar
+    expire_in: 3 days
+
+test_job:
+  stage: test_app
+  before_script:
+    - cd user-service
+    - chmod +x ./gradlew
+  script:
+    - ./gradlew test
+  artifacts:
+    when: always
+    reports:
+      junit: user-service/build/test-results/test/**/TEST-*.xml
+    expire_in: 3 days
